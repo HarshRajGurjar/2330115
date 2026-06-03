@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Priority Inbox</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 24px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .header h1 {
+            color: #1976d2;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .controls-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .control-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .control-group label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+        .control-group select {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+            outline: none;
+            background: white;
+        }
+        .control-group select:focus {
+            border-color: #1976d2;
+        }
+        .notification-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border-left: 5px solid #1976d2;
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-sizing: border-box;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        /* Specific Visual Weight Matrix Classes */
+        .card.placement { border-left-color: #d32f2f; } /* High Priority Red */
+        .card.result { border-left-color: #2e7d32; }    /* Medium Priority Green */
+        .card.event { border-left-color: #0288d1; }     /* Standard Priority Blue */
+
+        .card-content {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .card-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .placement .card-icon { color: #d32f2f; }
+        .result .card-icon { color: #2e7d32; }
+        .event .card-icon { color: #0288d1; }
+
+        .text-group h3 {
+            margin: 0 0 4px 0;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .text-group small {
+            color: #757575;
+            font-size: 12px;
+        }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+            color: white;
+        }
+        .badge.placement { background-color: #d32f2f; }
+        .badge.result { background-color: #2e7d32; }
+        .badge.event { background-color: #0288d1; }
+        
+        .no-data {
+            text-align: center;
+            padding: 32px;
+            color: #757575;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Campus Priority Inbox</h1>
+            <p>Real-time filtered updates regarding Placements, Results, and Events.</p>
+        </div>
+
+        <div class="controls-bar">
+            <div class="control-group">
+                <label for="limitSelect">Show Top Items</label>
+                <select id="limitSelect" onchange="renderUI()">
+                    <option value="10">Top 10 Notifications</option>
+                    <option value="15">Top 15 Notifications</option>
+                    <option value="20">Top 20 Notifications</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="filterSelect">Filter Category</label>
+                <select id="filterSelect" onchange="renderUI()">
+                    <option value="All">All Categories</option>
+                    <option value="Placement">Placements Only</option>
+                    <option value="Result">Results Only</option>
+                    <option value="Event">General Events</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="notificationList" class="notification-list"></div>
+    </div>
+
+    <script>
+        // Global memory layer cache stack array
+        let apiNotifications = [];
+
+        // Stage 1 Algorithm Integration Logic Wrapper
+        function getPriorityInbox(notifications, n = 10) {
+            const weightMatrix = { 'Placement': 3, 'Result': 2, 'Event': 1 };
+            if (!Array.isArray(notifications)) return [];
+            return notifications
+                .filter(item => item && item.Type in weightMatrix)
+                .sort((a, b) => {
+                    const weightA = weightMatrix[a.Type];
+                    const weightB = weightMatrix[b.Type];
+                    if (weightB !== weightA) return weightB - weightA;
+                    return new Date(b.Timestamp) - new Date(a.Timestamp);
+                })
+                .slice(0, n);
+        }
+
+        // Fetch dataset collection from server on boot
+        async function fetchNotifications() {
+            // Place the token you saved during registration right here
+            const AUTH_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."; 
+            
+            try {
+                const response = await fetch('http://4.2.24.186.213/evaluation-service/notifications', {
+                    headers: {
+                        'Authorization': `Bearer ${AUTH_TOKEN}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                apiNotifications = data.notifications || [];
+                renderUI();
+            } catch (err) {
+                console.error("Error loading notification cards stream:", err);
+                document.getElementById('notificationList').innerHTML = `<div class="no-data">Failed to load system notification metrics. Check authentication tokens.</div>`;
+            }
+        }
+
+        // Helper maps icon selections based on priority weights
+        function getIconName(type) {
+            switch(type) {
+                case 'Placement': return 'work';
+                case 'Result': return 'school';
+                default: return 'campaign';
+            }
+        }
+
+        // UI Painting Engine Layout
+        function renderUI() {
+            const limit = parseInt(document.getElementById('limitSelect').value);
+            const typeFilter = document.getElementById('filterSelect').value;
+            const targetContainer = document.getElementById('notificationList');
+
+            let filtered = apiNotifications;
+            if (typeFilter !== 'All') {
+                filtered = apiNotifications.filter(n => n.Type === typeFilter);
+            }
+
+            const processed = getPriorityInbox(filtered, limit);
+
+            if (processed.length === 0) {
+                targetContainer.innerHTML = `<div class="card"><div class="no-data">No matching campus alerts tracked for this filter option.</div></div>`;
+                return;
+            }
+
+            targetContainer.innerHTML = processed.map(notif => `
+                <div class="card ${notif.Type.toLowerCase()}">
+                    <div class="card-content">
+                        <div class="card-icon">
+                            <span class="material-icons">${getIconName(notif.Type)}</span>
+                        </div>
+                        <div class="text-group">
+                            <h3>${notif.Message}</h3>
+                            <small>${new Date(notif.Timestamp).toLocaleString()}</small>
+                        </div>
+                    </div>
+                    <span class="badge ${notif.Type.toLowerCase()}">${notif.Type}</span>
+                </div>
+            `).join('');
+        }
+
+        // Initialize immediately
+        fetchNotifications();
+    </script>
+</body>
+</html>
