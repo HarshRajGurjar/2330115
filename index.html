@@ -79,10 +79,9 @@
             box-sizing: border-box;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
         }
-        /* Specific Visual Weight Matrix Classes */
-        .card.placement { border-left-color: #d32f2f; } /* High Priority Red */
-        .card.result { border-left-color: #2e7d32; }    /* Medium Priority Green */
-        .card.event { border-left-color: #0288d1; }     /* Standard Priority Blue */
+        .card.placement { border-left-color: #d32f2f; } 
+        .card.result { border-left-color: #2e7d32; }    
+        .card.event { border-left-color: #0288d1; }     
 
         .card-content {
             display: flex;
@@ -157,10 +156,8 @@
     </div>
 
     <script>
-        // Global memory layer cache stack array
         let apiNotifications = [];
 
-        // Stage 1 Algorithm Integration Logic Wrapper
         function getPriorityInbox(notifications, n = 10) {
             const weightMatrix = { 'Placement': 3, 'Result': 2, 'Event': 1 };
             if (!Array.isArray(notifications)) return [];
@@ -196,7 +193,6 @@
             }
         }
 
-        // Helper maps icon selections based on priority weights
         function getIconName(type) {
             switch(type) {
                 case 'Placement': return 'work';
@@ -205,7 +201,6 @@
             }
         }
 
-        // UI Painting Engine Layout
         function renderUI() {
             const limit = parseInt(document.getElementById('limitSelect').value);
             const typeFilter = document.getElementById('filterSelect').value;
@@ -239,7 +234,6 @@
             `).join('');
         }
 
-        // Initialize immediately
         fetchNotifications();
     </script>
 </body>
